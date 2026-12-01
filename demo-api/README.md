@@ -3,16 +3,60 @@
 Register → login → protected routes → refresh (rotation) → logout → roles + ownership.
 Companion to the "Authentication & Authorisation in MERN" session. Explanations live in `../SESSION.md`.
 
-## Run it
+## Prerequisites
+
+| Tool | Version | Check |
+|---|---|---|
+| Node.js | 20 or newer | `node -v` |
+| Docker (runs MongoDB) | any recent | `docker compose version` |
+| curl + jq | only for `demo.sh` | `jq --version` |
+
+No Docker? Any MongoDB works (local install or Atlas): set `MONGO_URI` in `.env` and skip the `docker compose` step.
+
+## Quick start
 
 ```bash
-docker compose up -d            # MongoDB on :27017 (or use your own Mongo / Atlas URI)
-cp .env.example .env            # then paste a secret into JWT_ACCESS_SECRET:
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+git clone https://github.com/khushalB-sf/auth-in-mern-session.git
+cd auth-in-mern-session/demo-api
+
+docker compose up -d     # MongoDB on :27017
 npm install
-npm run dev                     # http://localhost:4000  (port busy? change PORT in .env)
-npm test                        # 13 tests, uses DB `authdemo_test`, wipes it
+npm run setup            # creates .env with a random JWT secret (never overwrites an existing .env)
+npm run dev              # API on http://localhost:4000
 ```
+
+## Verify it works
+
+In a second terminal:
+
+```bash
+curl http://localhost:4000/health        # → {"ok":true}
+npm test                                 # 13 tests, all should pass
+```
+
+`npm test` uses its own database (`authdemo_test`) and wipes it, so it never touches your demo data.
+
+## Run the live demo
+
+Pick one. All three need the API running (`npm run dev`).
+
+| Option | Command | What you get |
+|---|---|---|
+| Browser UI (best for presenting) | `npm run demo:ui` → open http://127.0.0.1:4545 | Step-by-step UI: two users, cookie jars, decoded tokens, network log, code panel. Press → or Space for the next step. |
+| Terminal walkthrough | `./live-demo.sh` | Presenter script with talking points. Press Enter between steps. |
+| Quick curl run | `./demo.sh` | Short version of the same flow. |
+
+The UI and `live-demo.sh` temporarily switch the IDOR bug on and off by editing one line in `src/modules/posts/posts.routes.js`, and restore it when they exit. Details are in [DEMO.md](DEMO.md).
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `EADDRINUSE` / port already in use | Change `PORT` in `.env` (the demo scripts read it from there). |
+| `MongooseServerSelectionError` | MongoDB isn't running: `docker compose up -d`, or fix `MONGO_URI`. |
+| App exits with "must be at least 32 chars" | Run `npm run setup`, or put a 32+ character `JWT_ACCESS_SECRET` in `.env`. |
+| Register/login returns 429 | Rate limit is 10 per 15 min per IP. Restart the API to reset it. |
+| `git status` shows `posts.routes.js` modified | A demo run was killed mid-bug. Run `git checkout src/modules/posts/posts.routes.js`. |
 
 ## Try it (curl)
 

@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "setup": "node scripts/setup.js",
     "dev": "node --watch src/server.js",
     "demo:ui": "node demo-ui/server.js",
     "start": "node src/server.js",
