@@ -3,3 +3,4 @@ node_modules
 jar.txt
 old.txt
 .DS_Store
+*.pptx
